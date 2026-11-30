@@ -11,8 +11,9 @@ dotnet run --project src/ECommerce.Api --urls http://localhost:5080
 | Endpoint | Response |
 | --- | --- |
 | `GET /` | API name as JSON |
+| `GET /ping` | `200 OK` with `pong` |
 | `GET /health` | `200 OK` with `Healthy` when the API is running |
 
 ```sh
-curl http://localhost:5080/health
+curl -i http://localhost:5080/ping
 ```
