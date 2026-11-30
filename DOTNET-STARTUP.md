@@ -30,8 +30,10 @@ When a client sends `GET /`, Kestrel receives the request. ASP.NET Core matches 
 From the repository root, start the API.
 
 ```sh
-dotnet run --project src/ECommerce.Api --urls http://localhost:5080
+dotnet run --project src/ECommerce.Api
 ```
+
+The `ECommerce.Api` launch profile sets the environment to Development and listens on `http://localhost:5080`.
 
 From another terminal, call both endpoints.
 
