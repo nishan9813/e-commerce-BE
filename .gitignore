@@ -5,3 +5,6 @@ obj/
 *.user
 *.suo
 .DS_Store
+.env
+.env.*
+!.env.example

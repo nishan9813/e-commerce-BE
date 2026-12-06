@@ -1,0 +1,8 @@
+**
+!src/
+!src/ECommerce.Api/
+!src/ECommerce.Api/**
+**/bin
+**/obj
+**/.env
+**/.env.*
