@@ -1,6 +1,6 @@
 # E-commerce Backend
 
-An ASP.NET Core project targeting .NET 10. User features will go in `src/ECommerce.Api/Features/Users/`. The folder is ready for the first user endpoint.
+An ASP.NET Core project targeting .NET 10 with PostgreSQL connectivity.
 
 ## Local development
 
