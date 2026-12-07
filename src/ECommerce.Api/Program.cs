@@ -5,6 +5,7 @@ var builder = WebApplication.CreateBuilder(args);
 EnvironmentConfig.Load(builder);
 PostgresDatabase.Configure(builder);
 ApiConfig.AddServices(builder.Services);
+ModulesConfig.AddServices(builder.Services);
 SwaggerConfig.AddServices(builder.Services);
 
 var app = builder.Build();

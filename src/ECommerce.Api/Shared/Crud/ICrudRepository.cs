@@ -1,6 +1,6 @@
 namespace ECommerce.Api.Shared.Crud;
 
-internal interface ICrudRepository<TEntity, TId>
+public interface ICrudRepository<TEntity, TId>
     where TEntity : class
     where TId : notnull
 {

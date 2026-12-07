@@ -1,6 +1,6 @@
 namespace ECommerce.Api.Shared.Crud;
 
-internal interface ICrudService<TId, TCreate, TUpdate, TResult>
+public interface ICrudService<TId, TCreate, TUpdate, TResult>
     where TId : notnull
     where TResult : class
 {
