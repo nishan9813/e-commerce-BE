@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using ECommerce.Api.Modules.Users.Application;
 using ECommerce.Api.Modules.Users.Domain;
 using ECommerce.Api.Shared.Crud;
+using ECommerce.Api.Shared.Errors;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ECommerce.Api.Modules.Users.Api;
@@ -12,24 +13,17 @@ public sealed class UsersController(ICrudService<Guid, UserDetails, UserDetails,
 {
     [HttpPost]
     [ProducesResponseType<UserResponse>(StatusCodes.Status201Created)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiErrorResponse<IReadOnlyDictionary<string, string[]>>>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse<object>>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<UserResponse>> Create(UserRequest request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var user = await users.CreateAsync(request.ToDetails(), cancellationToken);
-            return CreatedAtAction(nameof(GetById), new { id = user.Id }, UserResponse.FromUser(user));
-        }
-        catch (DuplicateUserEmailException exception)
-        {
-            return Problem(title: exception.Message, statusCode: StatusCodes.Status409Conflict);
-        }
+        var user = await users.CreateAsync(request.ToDetails(), cancellationToken);
+        return CreatedAtAction(nameof(GetById), new { id = user.Id }, UserResponse.FromUser(user));
     }
 
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<UserResponse>>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse<IReadOnlyDictionary<string, string[]>>>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyList<UserResponse>>> List(
         [FromQuery, Range(0, int.MaxValue)] int offset = 0,
         [FromQuery, Range(1, 100)] int limit = 25,
@@ -41,7 +35,7 @@ public sealed class UsersController(ICrudService<Guid, UserDetails, UserDetails,
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType<UserResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse<object>>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<UserResponse>> GetById(Guid id, CancellationToken cancellationToken)
     {
         var user = await users.GetByIdAsync(id, cancellationToken);
@@ -50,26 +44,19 @@ public sealed class UsersController(ICrudService<Guid, UserDetails, UserDetails,
 
     [HttpPut("{id:guid}")]
     [ProducesResponseType<UserResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiErrorResponse<IReadOnlyDictionary<string, string[]>>>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse<object>>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse<object>>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<UserResponse>> Update(
         Guid id, UserRequest request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var user = await users.UpdateAsync(id, request.ToDetails(), cancellationToken);
-            return user is null ? NotFound() : Ok(UserResponse.FromUser(user));
-        }
-        catch (DuplicateUserEmailException exception)
-        {
-            return Problem(title: exception.Message, statusCode: StatusCodes.Status409Conflict);
-        }
+        var user = await users.UpdateAsync(id, request.ToDetails(), cancellationToken);
+        return user is null ? NotFound() : Ok(UserResponse.FromUser(user));
     }
 
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse<object>>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken) =>
         await users.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();
 }
