@@ -1,15 +1,11 @@
-using ECommerce.Api.Modules.Users.Domain;
+using ECommerce.Api.Modules.Users.Application;
 
 namespace ECommerce.Api.Modules.Users.Api;
 
 public sealed record UserResponse(
-    Guid Id,
     string Email,
     string FirstName,
-    string LastName,
-    DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt)
+    string LastName)
 {
-    internal static UserResponse FromUser(User user) =>
-        new(user.Id, user.Email, user.FirstName, user.LastName, user.CreatedAt, user.UpdatedAt);
+    internal static UserResponse FromDetails(UserDetails details) => new(details.Email, details.FirstName, details.LastName);
 }

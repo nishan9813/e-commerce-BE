@@ -1,44 +1,38 @@
+using ECommerce.Api.Modules.Users.Application.UseCases;
 using ECommerce.Api.Modules.Users.Domain;
 using ECommerce.Api.Shared.Crud;
 
 namespace ECommerce.Api.Modules.Users.Application;
 
-public sealed class UserService(IUserRepository repository) : ICrudService<Guid, UserDetails, UserDetails, User>
+internal sealed class UserService(
+    IUserRepository repository,
+    InsertUserUseCase insert,
+    UpdateUserUseCase update,
+    DeleteUserUseCase delete) : ICrudService<Guid, UserDetails, UserDetails, UserDetails>
 {
-    public Task<User> CreateAsync(UserDetails request, CancellationToken cancellationToken)
-    {
-        var now = DateTimeOffset.UtcNow;
-        var user = new User(Guid.NewGuid(), request.Email.Trim(), request.FirstName.Trim(), request.LastName.Trim(),
-            now, now);
+    public async Task<UserDetails> CreateAsync(UserDetails request, CancellationToken cancellationToken) =>
+        ToDetails(await insert.ExecuteAsync(request, cancellationToken));
 
-        return repository.CreateAsync(user, cancellationToken);
-    }
-
-    public Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
-        repository.GetByIdAsync(id, cancellationToken);
-
-    public Task<IReadOnlyList<User>> ListAsync(int offset, int limit, CancellationToken cancellationToken) =>
-        repository.ListAsync(offset, limit, cancellationToken);
-
-    public async Task<User?> UpdateAsync(Guid id, UserDetails request, CancellationToken cancellationToken)
+    public async Task<UserDetails?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
         var user = await repository.GetByIdAsync(id, cancellationToken);
-        if (user is null)
-        {
-            return null;
-        }
+        return user is null ? null : ToDetails(user);
+    }
 
-        var updated = user with
-        {
-            Email = request.Email.Trim(),
-            FirstName = request.FirstName.Trim(),
-            LastName = request.LastName.Trim(),
-            UpdatedAt = DateTimeOffset.UtcNow
-        };
+    public async Task<IReadOnlyList<UserDetails>> ListAsync(int offset, int limit, CancellationToken cancellationToken)
+    {
+        var users = await repository.ListAsync(offset, limit, cancellationToken);
+        return users.Select(ToDetails).ToArray();
+    }
 
-        return await repository.UpdateAsync(updated, cancellationToken);
+    public async Task<UserDetails?> UpdateAsync(Guid id, UserDetails request, CancellationToken cancellationToken)
+    {
+        var user = await update.ExecuteAsync((id, request), cancellationToken);
+        return user is null ? null : ToDetails(user);
     }
 
     public Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken) =>
-        repository.DeleteAsync(id, cancellationToken);
+        delete.ExecuteAsync(id, cancellationToken);
+
+    private static UserDetails ToDetails(User user) => new(user.Email, user.FirstName, user.LastName);
 }

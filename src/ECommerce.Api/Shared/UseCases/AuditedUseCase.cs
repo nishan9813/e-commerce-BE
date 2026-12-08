@@ -3,7 +3,7 @@ using ECommerce.Api.Shared.Identifiers;
 
 namespace ECommerce.Api.Shared.UseCases;
 
-internal abstract class AuditedUseCase<TRequest, TResponse>(
+internal abstract class AuditedUseCase<TRequest, TPrepared, TResponse>(
     IAuditLog auditLog, AuditOperation operation, Func<string>? generateAuditId = null)
     : IUseCase<TRequest, TResponse>
 {
@@ -17,7 +17,8 @@ internal abstract class AuditedUseCase<TRequest, TResponse>(
 
         return await auditLog.CommitAsync<TResponse>(async token =>
         {
-            var (response, change) = await ApplyAsync(request, token);
+            var prepared = await PrepareDataAsync(request, token);
+            var (response, change) = await ApplyAsync(prepared, token);
             var entry = change is null ? null : new AuditEntry(
                 createAuditId(), operation, change, requestedOn, DateTimeOffset.UtcNow);
 
@@ -25,8 +26,10 @@ internal abstract class AuditedUseCase<TRequest, TResponse>(
         }, cancellationToken);
     }
 
-    protected virtual Task ValidateAsync(TRequest request, CancellationToken cancellationToken) => Task.CompletedTask;
+    protected abstract Task ValidateAsync(TRequest request, CancellationToken cancellationToken);
+
+    protected abstract Task<TPrepared> PrepareDataAsync(TRequest request, CancellationToken cancellationToken);
 
     protected abstract Task<(TResponse Response, AuditChange? Change)> ApplyAsync(
-        TRequest request, CancellationToken cancellationToken);
+        TPrepared prepared, CancellationToken cancellationToken);
 }
