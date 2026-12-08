@@ -1,11 +1,14 @@
 using ECommerce.Api.Shared.Auditing;
+using ECommerce.Api.Shared.Identifiers;
 
 namespace ECommerce.Api.Shared.UseCases;
 
 internal abstract class AuditedUseCase<TRequest, TResponse>(
-    IAuditLog auditLog, AuditOperation operation, Func<string> generateAuditId)
+    IAuditLog auditLog, AuditOperation operation, Func<string>? generateAuditId = null)
     : IUseCase<TRequest, TResponse>
 {
+    private readonly Func<string> createAuditId = generateAuditId ?? UuidGenerator.Generate;
+
     public async Task<TResponse> ExecuteAsync(TRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -16,7 +19,7 @@ internal abstract class AuditedUseCase<TRequest, TResponse>(
         {
             var (response, change) = await ApplyAsync(request, token);
             var entry = change is null ? null : new AuditEntry(
-                generateAuditId(), operation, change, requestedOn, DateTimeOffset.UtcNow);
+                createAuditId(), operation, change, requestedOn, DateTimeOffset.UtcNow);
 
             return (response, entry);
         }, cancellationToken);
