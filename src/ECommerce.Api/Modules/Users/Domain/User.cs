@@ -6,4 +6,7 @@ public sealed record User(
     string FirstName,
     string LastName,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt)
+{
+    internal string? PasswordHash { get; init; }
+}

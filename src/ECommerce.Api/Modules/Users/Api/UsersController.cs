@@ -8,14 +8,14 @@ namespace ECommerce.Api.Modules.Users.Api;
 
 [ApiController]
 [Route("api/users")]
-public sealed class UsersController(ICrudService<Guid, UserDetails, UserDetails, UserDetails> users) : ControllerBase
+public sealed class UsersController(ICrudService<Guid, CreateUserInput, UserDetails, UserDetails> users) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType<UserResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse<IReadOnlyDictionary<string, string[]>>>(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<UserResponse>> Create(UserRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<UserResponse>> Create(CreateUserRequest request, CancellationToken cancellationToken)
     {
-        var user = await users.CreateAsync(request.ToDetails(), cancellationToken);
+        var user = await users.CreateAsync(request.ToInput(), cancellationToken);
         return Ok(UserResponse.FromDetails(user));
     }
 

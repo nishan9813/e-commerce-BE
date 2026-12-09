@@ -3,10 +3,16 @@ using ECommerce.Api.Modules.Users.Application;
 
 namespace ECommerce.Api.Modules.Users.Api;
 
-public sealed record UserRequest(
-    [Required, EmailAddress, MaxLength(254), RegularExpression(@"[^\s@]+@[^\s@]+")] string Email,
-    [Required, MaxLength(100)] string FirstName,
-    [Required, MaxLength(100)] string LastName)
+public class UserRequest
 {
+    [Required, EmailAddress, MaxLength(254), RegularExpression(@"[^\s@]+@[^\s@]+")]
+    public string Email { get; init; } = string.Empty;
+
+    [Required, MaxLength(100)]
+    public string FirstName { get; init; } = string.Empty;
+
+    [Required, MaxLength(100)]
+    public string LastName { get; init; } = string.Empty;
+
     internal UserDetails ToDetails() => new(Email, FirstName, LastName);
 }

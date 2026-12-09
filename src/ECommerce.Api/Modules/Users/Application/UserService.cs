@@ -8,9 +8,9 @@ internal sealed class UserService(
     IUserRepository repository,
     InsertUserUseCase insert,
     UpdateUserUseCase update,
-    DeleteUserUseCase delete) : ICrudService<Guid, UserDetails, UserDetails, UserDetails>
+    DeleteUserUseCase delete) : ICrudService<Guid, CreateUserInput, UserDetails, UserDetails>
 {
-    public async Task<UserDetails> CreateAsync(UserDetails request, CancellationToken cancellationToken) =>
+    public async Task<UserDetails> CreateAsync(CreateUserInput request, CancellationToken cancellationToken) =>
         ToDetails(await insert.ExecuteAsync(request, cancellationToken));
 
     public async Task<UserDetails?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
