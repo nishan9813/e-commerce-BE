@@ -14,6 +14,13 @@ internal sealed class InsertUserUseCase(
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Profile);
+        if (string.IsNullOrWhiteSpace(request.Profile.Email) ||
+            string.IsNullOrWhiteSpace(request.Profile.FirstName) ||
+            string.IsNullOrWhiteSpace(request.Profile.LastName))
+        {
+            throw new AppException("Email, first name, and last name are required.");
+        }
+
         if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length is < 15 or > 128)
         {
             throw new AppException("Password must be between 15 and 128 characters.");
@@ -27,7 +34,13 @@ internal sealed class InsertUserUseCase(
         cancellationToken.ThrowIfCancellationRequested();
         var profile = request.Profile;
         var now = DateTimeOffset.UtcNow;
-        var user = new User(Guid.NewGuid(), profile.Email, profile.FirstName, profile.LastName, now, now);
+        var user = new User(
+            Guid.CreateVersion7(),
+            profile.Email.Trim(),
+            profile.FirstName.Trim(),
+            profile.LastName.Trim(),
+            now,
+            now);
         return Task.FromResult(user with { PasswordHash = passwordHasher.HashPassword(user, request.Password) });
     }
 

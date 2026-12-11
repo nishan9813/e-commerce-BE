@@ -14,5 +14,5 @@ public class UserRequest
     [Required, MaxLength(100)]
     public string LastName { get; init; } = string.Empty;
 
-    internal UserDetails ToDetails() => new(Email, FirstName, LastName);
+    internal UserDetails ToDetails() => new(Email.Trim(), FirstName.Trim(), LastName.Trim());
 }

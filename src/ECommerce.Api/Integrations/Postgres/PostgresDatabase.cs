@@ -12,6 +12,7 @@ internal static class PostgresDatabase
         {
             var connectionString = ParseDatabaseUrl(databaseUrl);
             builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+            builder.Services.AddScoped<PostgresTransactionContext>();
         }
 
         builder.Services.AddHealthChecks()
