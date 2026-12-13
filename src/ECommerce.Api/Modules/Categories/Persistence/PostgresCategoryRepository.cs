@@ -315,8 +315,11 @@ internal sealed class PostgresCategoryRepository(
         }
     }
 
-    private Task EnsureSchemaAsync(CancellationToken cancellationToken) =>
+    internal static Task EnsureSchemaAsync(NpgsqlDataSource dataSource, CancellationToken cancellationToken) =>
         PostgresSchema.EnsureOnceAsync(dataSource, SchemaKey, EnsureSchemaSql, cancellationToken);
+
+    private Task EnsureSchemaAsync(CancellationToken cancellationToken) =>
+        EnsureSchemaAsync(dataSource, cancellationToken);
 
     private static void BindMutableFields(
         NpgsqlCommand command,
