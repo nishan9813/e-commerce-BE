@@ -3,7 +3,6 @@ using ECommerce.Api.Modules.Users.Application;
 using ECommerce.Api.Modules.Users.Application.UseCases;
 using ECommerce.Api.Modules.Users.Domain;
 using ECommerce.Api.Modules.Users.Persistence;
-using ECommerce.Api.Shared.Auditing;
 using ECommerce.Api.Shared.Crud;
 using Microsoft.AspNetCore.Identity;
 using Npgsql;
@@ -14,17 +13,6 @@ internal static class UsersModule
 {
     public static void AddServices(IServiceCollection services)
     {
-        services.AddHttpContextAccessor();
-        services.AddScoped<AuditRequestContext>();
-
-        services.AddScoped<IAuditLog>(sp =>
-        {
-            var dataSource = sp.GetService<NpgsqlDataSource>();
-            return dataSource is null
-                ? new PreviewAuditLog()
-                : new PostgresAuditLog(dataSource, sp.GetRequiredService<PostgresTransactionContext>());
-        });
-
         services.AddScoped<IUserRepository>(sp =>
         {
             var dataSource = sp.GetService<NpgsqlDataSource>();
