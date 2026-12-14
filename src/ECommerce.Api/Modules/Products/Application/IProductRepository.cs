@@ -17,4 +17,15 @@ public interface IProductRepository : ICrudRepository<Product, Guid>
 
     Task<(Product? Before, Product? After)> UpdateProductAsync(
         Guid id, ProductDetails details, DateTimeOffset updatedAt, CancellationToken cancellationToken);
+
+    Task<PublicProductResult?> GetPublicByIdAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<PublicProductResult?> GetPublicBySlugAsync(string slug, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<PublicProductResult>> ListPublicAsync(
+        int offset,
+        int limit,
+        Guid? categoryId,
+        string? search,
+        CancellationToken cancellationToken);
 }

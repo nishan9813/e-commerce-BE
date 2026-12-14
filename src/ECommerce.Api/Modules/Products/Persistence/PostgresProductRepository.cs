@@ -131,6 +131,26 @@ internal sealed class PostgresProductRepository(
         WHERE id = @id;
         """;
 
+    private const string SelectPublicBaseSql = """
+        SELECT p.id, p.category_id, c.name, c.slug, p.name, p.slug, p.sku, p.description, p.price, p.currency, p.stock_quantity, p.image_url
+        FROM products p
+        INNER JOIN categories c ON c.id = p.category_id
+        WHERE p.is_active = TRUE
+          AND c.is_active = TRUE
+        """;
+
+    private const string SelectPublicByIdSql = SelectPublicBaseSql + "\n  AND p.id = @id;";
+
+    private const string SelectPublicBySlugSql = SelectPublicBaseSql + "\n  AND LOWER(p.slug) = LOWER(@slug);";
+
+    private const string ListPublicSql = SelectPublicBaseSql + """
+
+          AND (@category_id::uuid IS NULL OR p.category_id = @category_id)
+          AND (@search::text IS NULL OR p.name ILIKE @search ESCAPE '\' OR p.sku ILIKE @search ESCAPE '\')
+        ORDER BY p.created_at ASC, p.id ASC
+        LIMIT @limit OFFSET @offset;
+        """;
+
     public async Task<Product> CreateAsync(Product product, CancellationToken cancellationToken)
     {
         await EnsureSchemaAsync(cancellationToken);
@@ -197,29 +217,48 @@ internal sealed class PostgresProductRepository(
         await EnsureSchemaAsync(cancellationToken);
 
         await using var command = transactionContext.CreateCommand(dataSource, ListSql);
-        command.Parameters.Add(new NpgsqlParameter("category_id", NpgsqlDbType.Uuid)
-        {
-            Value = (object?)categoryId ?? DBNull.Value
-        });
+        BindListFilters(command, offset, limit, categoryId, search);
         command.Parameters.Add(new NpgsqlParameter("is_active", NpgsqlDbType.Boolean)
         {
             Value = (object?)isActive ?? DBNull.Value
         });
-        command.Parameters.Add(new NpgsqlParameter("search", NpgsqlDbType.Text)
-        {
-            Value = search is null ? DBNull.Value : $"%{EscapeLikePattern(search)}%"
-        });
-        command.Parameters.AddWithValue("limit", limit);
-        command.Parameters.AddWithValue("offset", offset);
 
-        var products = new List<Product>();
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            products.Add(MapProduct(reader));
-        }
+        return await ReadListAsync(command, MapProduct, cancellationToken);
+    }
 
-        return products;
+    public async Task<PublicProductResult?> GetPublicByIdAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await EnsureSchemaAsync(cancellationToken);
+
+        await using var command = transactionContext.CreateCommand(dataSource, SelectPublicByIdSql);
+        command.Parameters.AddWithValue("id", id);
+
+        return await ReadSingleAsync(command, MapPublicProduct, cancellationToken);
+    }
+
+    public async Task<PublicProductResult?> GetPublicBySlugAsync(string slug, CancellationToken cancellationToken)
+    {
+        await EnsureSchemaAsync(cancellationToken);
+
+        await using var command = transactionContext.CreateCommand(dataSource, SelectPublicBySlugSql);
+        command.Parameters.AddWithValue("slug", slug);
+
+        return await ReadSingleAsync(command, MapPublicProduct, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<PublicProductResult>> ListPublicAsync(
+        int offset,
+        int limit,
+        Guid? categoryId,
+        string? search,
+        CancellationToken cancellationToken)
+    {
+        await EnsureSchemaAsync(cancellationToken);
+
+        await using var command = transactionContext.CreateCommand(dataSource, ListPublicSql);
+        BindListFilters(command, offset, limit, categoryId, search);
+
+        return await ReadListAsync(command, MapPublicProduct, cancellationToken);
     }
 
     public async Task<Product?> UpdateAsync(Product product, CancellationToken cancellationToken)
@@ -352,10 +391,65 @@ internal sealed class PostgresProductRepository(
         command.Parameters.AddWithValue("is_active", isActive);
     }
 
-    private static async Task<Product?> ReadSingleAsync(NpgsqlCommand command, CancellationToken cancellationToken)
+    private static void BindListFilters(
+        NpgsqlCommand command,
+        int offset,
+        int limit,
+        Guid? categoryId,
+        string? search)
+    {
+        command.Parameters.Add(new NpgsqlParameter("category_id", NpgsqlDbType.Uuid)
+        {
+            Value = (object?)categoryId ?? DBNull.Value
+        });
+        command.Parameters.Add(new NpgsqlParameter("search", NpgsqlDbType.Text)
+        {
+            Value = search is null ? DBNull.Value : $"%{EscapeLikePattern(search)}%"
+        });
+        command.Parameters.AddWithValue("limit", limit);
+        command.Parameters.AddWithValue("offset", offset);
+    }
+
+    private static Task<Product?> ReadSingleAsync(NpgsqlCommand command, CancellationToken cancellationToken) =>
+        ReadSingleAsync(command, MapProduct, cancellationToken);
+
+    private static async Task<T?> ReadSingleAsync<T>(
+        NpgsqlCommand command, Func<NpgsqlDataReader, T> map, CancellationToken cancellationToken)
     {
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        return await reader.ReadAsync(cancellationToken) ? MapProduct(reader) : null;
+        return await reader.ReadAsync(cancellationToken) ? map(reader) : default;
+    }
+
+    private static async Task<IReadOnlyList<T>> ReadListAsync<T>(
+        NpgsqlCommand command, Func<NpgsqlDataReader, T> map, CancellationToken cancellationToken)
+    {
+        var items = new List<T>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            items.Add(map(reader));
+        }
+
+        return items;
+    }
+
+    private static PublicProductResult MapPublicProduct(NpgsqlDataReader reader)
+    {
+        var stockQuantity = reader.GetInt32(10);
+        return new PublicProductResult(
+            Id: reader.GetGuid(0),
+            CategoryId: reader.GetGuid(1),
+            CategoryName: reader.GetString(2),
+            CategorySlug: reader.GetString(3),
+            Name: reader.GetString(4),
+            Slug: reader.GetString(5),
+            Sku: reader.GetString(6),
+            Description: reader.IsDBNull(7) ? null : reader.GetString(7),
+            Price: reader.GetDecimal(8),
+            Currency: reader.GetString(9),
+            StockQuantity: stockQuantity,
+            InStock: stockQuantity > 0,
+            ImageUrl: reader.IsDBNull(11) ? null : reader.GetString(11));
     }
 
     private static Product MapProduct(NpgsqlDataReader reader) =>

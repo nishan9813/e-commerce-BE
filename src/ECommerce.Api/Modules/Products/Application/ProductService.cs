@@ -45,6 +45,25 @@ internal sealed class ProductService(
         return products.Select(ToResult).ToArray();
     }
 
+    public Task<PublicProductResult?> GetPublicByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        repository.GetPublicByIdAsync(id, cancellationToken);
+
+    public Task<PublicProductResult?> GetPublicBySlugAsync(string slug, CancellationToken cancellationToken) =>
+        string.IsNullOrWhiteSpace(slug)
+            ? Task.FromResult<PublicProductResult?>(null)
+            : repository.GetPublicBySlugAsync(slug.Trim().ToLowerInvariant(), cancellationToken);
+
+    public Task<IReadOnlyList<PublicProductResult>> ListPublicAsync(
+        int offset,
+        int limit,
+        Guid? categoryId,
+        string? search,
+        CancellationToken cancellationToken)
+    {
+        var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        return repository.ListPublicAsync(offset, limit, categoryId, normalizedSearch, cancellationToken);
+    }
+
     public async Task<ProductResult?> UpdateAsync(
         Guid id, ProductDetails request, CancellationToken cancellationToken)
     {

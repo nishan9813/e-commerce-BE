@@ -38,6 +38,29 @@ internal sealed class PreviewProductRepository : IProductRepository
         return Task.FromResult<IReadOnlyList<Product>>([]);
     }
 
+    public Task<PublicProductResult?> GetPublicByIdAsync(Guid id, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<PublicProductResult?>(null);
+    }
+
+    public Task<PublicProductResult?> GetPublicBySlugAsync(string slug, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<PublicProductResult?>(null);
+    }
+
+    public Task<IReadOnlyList<PublicProductResult>> ListPublicAsync(
+        int offset,
+        int limit,
+        Guid? categoryId,
+        string? search,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<IReadOnlyList<PublicProductResult>>([]);
+    }
+
     public Task<Product?> UpdateAsync(Product entity, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

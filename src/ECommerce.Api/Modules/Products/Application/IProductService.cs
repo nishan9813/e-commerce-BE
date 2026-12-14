@@ -13,4 +13,15 @@ public interface IProductService : ICrudService<Guid, ProductDetails, ProductDet
         bool? isActive,
         string? search,
         CancellationToken cancellationToken);
+
+    Task<PublicProductResult?> GetPublicByIdAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<PublicProductResult?> GetPublicBySlugAsync(string slug, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<PublicProductResult>> ListPublicAsync(
+        int offset,
+        int limit,
+        Guid? categoryId,
+        string? search,
+        CancellationToken cancellationToken);
 }
